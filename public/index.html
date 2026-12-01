@@ -38,10 +38,19 @@
 .share-cols .share-metric-head{justify-content:center;text-align:center;font-size:9.5px;padding:4px 5px 2px;min-height:0}
 .share-cols .share-metric b{font-size:17px;padding:4px 2px;letter-spacing:-.4px}
 .share-cols .share-metric b em{font-size:9px;margin-left:2px}
-.share-weekly{margin-top:10px}
-.share-weekly .share-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-.share-weekly .share-metric b{font-size:17px;padding:4px 2px}
-.share-weekly .share-metric-head{font-size:9.5px;padding:4px 5px 2px;min-height:0}
+.share-weekly{margin-top:12px}
+.share-weekly .share-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.share-weekly .share-grid .share-metric{border-width:2px;min-height:68px}
+.share-weekly .share-grid .share-metric-head{font-size:10.5px;padding:6px 6px 3px;min-height:0;gap:4px;line-height:1.15}
+.share-weekly .share-grid .share-metric-head .share-name{white-space:normal;overflow:visible;text-overflow:clip}
+.share-weekly .share-grid .share-metric b{font-size:20px;padding:7px 4px}
+.share-weekly .share-grid .share-metric b em{font-size:10.5px;margin-left:3px}
+.share-weekly .share-grid .share-metric.tone-warm{background:#ffe2c0}
+.share-weekly .share-grid .share-metric.tone-warm .share-metric-head{background:#ffd0a1;color:#7a3f0b}
+.share-weekly .share-grid .share-metric.tone-warm b{background:#fff7ee;color:#8a4207}
+.share-weekly .share-grid .share-metric.tone-cool{background:#d9effc}
+.share-weekly .share-grid .share-metric.tone-cool .share-metric-head{background:#c3e5fa;color:#0d4f78}
+.share-weekly .share-grid .share-metric.tone-cool b{background:#f2faff;color:#0b4a72}
 .share-metric.tile-ok{background:#dff3e7!important;border-color:#9ed8b1!important}
 .share-metric.tile-ok .share-metric-head{background:#c9ecd7}
 .share-metric.tile-ok b{background:#eefaf3}
@@ -164,6 +173,7 @@ const SHARE_LABELS = {
   sedapar: 'SEDAPAR'
 };
 const SHARE_EMOJI = { water: '💧', energy: '⚡', fuel: '🔥', weekly: '📅' };
+const SHARE_TONE = { gas_natural: 'warm', caldera: 'warm', sedapar: 'cool' };
 function shareFmt(n) { return Number(n).toLocaleString('es-PE', { maximumFractionDigits: 3 }) }
 function shareLongDate(day) {
   const d = new Date(day + 'T12:00:00Z');
@@ -177,6 +187,7 @@ function shareValue(field, values, direct, prefix) {
   if (value === null || value === undefined) return null;
   return {
     key: prefix + field[0],
+    tone: SHARE_TONE[field[0]] || '',
     label: SHARE_LABELS[field[0]] || field[1],
     unit: field[2] === 'ratio' ? '' : (field[2] || ''),
     value: Number(value),
@@ -198,7 +209,8 @@ function shareGrid(items, key) {
   const emoji = SHARE_EMOJI[key] || '';
   const cells = items.map(m => {
     const status = shareStatus(m);
-    return '<div class="share-metric' + (status ? ' ' + status : '') + '"><div class="share-metric-head"><span class="share-emoji">' + emoji + '</span><span class="share-name">' + esc(m.label) + '</span></div><b>' + esc(shareFmt(m.value)) + (m.unit ? '<em>' + esc(m.unit) + '</em>' : '') + '</b></div>';
+    const tone = m.tone ? ' tone-' + m.tone : '';
+    return '<div class="share-metric' + tone + (status ? ' ' + status : '') + '"><div class="share-metric-head"><span class="share-emoji">' + emoji + '</span><span class="share-name">' + esc(m.label) + '</span></div><b>' + esc(shareFmt(m.value)) + (m.unit ? '<em>' + esc(m.unit) + '</em>' : '') + '</b></div>';
   });
   return '<div class="share-grid ' + key + '">' + cells.join('') + '</div>';
 }
