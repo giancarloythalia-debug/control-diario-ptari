@@ -30,6 +30,18 @@
 .share-grid.weekly .share-metric-head{color:#44575f}
 .share-grid.weekly .share-metric b{color:#3c545e;font-size:19px}
 .share-grid.energy .share-metric:last-child:nth-child(odd){grid-column:1/-1}
+.share-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.share-cols .share-group{margin-top:0;min-width:0}
+.share-cols .share-title{justify-content:center;text-align:center;font-size:10.5px;padding:5px 4px;gap:3px;line-height:1.15}
+.share-cols .share-grid{grid-template-columns:1fr;gap:5px}
+.share-cols .share-metric{border-width:2px}
+.share-cols .share-metric-head{justify-content:center;text-align:center;font-size:9.5px;padding:4px 5px 2px;min-height:0}
+.share-cols .share-metric b{font-size:17px;padding:4px 2px;letter-spacing:-.4px}
+.share-cols .share-metric b em{font-size:9px;margin-left:2px}
+.share-weekly{margin-top:10px}
+.share-weekly .share-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.share-weekly .share-metric b{font-size:17px;padding:4px 2px}
+.share-weekly .share-metric-head{font-size:9.5px;padding:4px 5px 2px;min-height:0}
 .share-metric.tile-ok{background:#dff3e7!important;border-color:#9ed8b1!important}
 .share-metric.tile-ok .share-metric-head{background:#c9ecd7}
 .share-metric.tile-ok b{background:#eefaf3}
@@ -191,7 +203,9 @@ function shareGrid(items, key) {
   return '<div class="share-grid ' + key + '">' + cells.join('') + '</div>';
 }
 function shareBlock(group) {
-  return group.items.length ? '<div class="share-group"><h5 class="share-title share-title-' + group.key + '">' + group.title + '</h5>' + shareGrid(group.items, group.key) + '</div>' : '';
+  if (!group.items.length) return '';
+  const title = group.shortTitle || group.title;
+  return '<div class="share-group"><h5 class="share-title share-title-' + group.key + '">' + title + '</h5>' + shareGrid(group.items, group.key) + '</div>';
 }
 function shareDayText(day, groups) {
   const lines = ['*LA IBÉRICA · Consumos*', '*' + shareLongDate(day) + '*'];
@@ -219,10 +233,10 @@ async function loadConsumptionSummary(month) {
     const ordered = rows.slice().sort((a, b) => a.day < b.day ? 1 : -1);
     const cards = ordered.map((r, index) => {
       const groups = [
-        { key: 'water', title: '💧 Consumos de agua · m³', items: shareCollect(CD.slice(0, 6), r.daily, false, 'c:d:') },
-        { key: 'energy', title: '⚡ Energía', items: shareCollect(CD.slice(6), r.daily, false, 'c:d:').concat(shareCollect(CV.filter(f => f[0] !== 'glp'), r.daily, true, 'c:v:')) },
-        { key: 'fuel', title: '🔥 Combustible', items: shareCollect(CV.filter(f => f[0] === 'glp'), r.daily, true, 'c:v:') },
-        { key: 'weekly', title: '📅 Lecturas semanales · m³', items: shareCollect(CW, r.weekly, false, 'c:w:') }
+        { key: 'water', shortTitle: '💧 Agua', title: '💧 Consumos de agua · m³', items: shareCollect(CD.slice(0, 6), r.daily, false, 'c:d:') },
+        { key: 'energy', shortTitle: '⚡ Energía', title: '⚡ Energía', items: shareCollect(CD.slice(6), r.daily, false, 'c:d:').concat(shareCollect(CV.filter(f => f[0] !== 'glp'), r.daily, true, 'c:v:')) },
+        { key: 'fuel', shortTitle: '🔥 GLP', title: '🔥 Combustible', items: shareCollect(CV.filter(f => f[0] === 'glp'), r.daily, true, 'c:v:') },
+        { key: 'weekly', shortTitle: '📅 Semanales', title: '📅 Lecturas semanales · m³', items: shareCollect(CW, r.weekly, false, 'c:w:') }
       ];
       if (!groups.some(g => g.items.length)) return '';
       const all = groups.reduce((acc, g) => acc.concat(g.items), []);
@@ -238,7 +252,8 @@ async function loadConsumptionSummary(month) {
       const card = '<article class="share-card">' +
         '<div class="share-head"><img src="/assets/logo-iberica.png" alt="La Ibérica"><div class="share-brand">LA IBÉRICA<small>PTARI · Control diario</small></div></div>' +
         '<div class="share-date">' + esc(shareLongDate(r.day)) + '<small>Consumos del día</small></div>' +
-        groups.map(shareBlock).join('') +
+        '<div class="share-cols">' + groups.slice(0, 3).map(shareBlock).join('') + '</div>' +
+        (groups[3] && groups[3].items.length ? '<div class="share-weekly">' + shareBlock(groups[3]) + '</div>' : '') +
         '<div class="share-actions"><button type="button" class="secondary" data-copy="' + id + '">Copiar texto</button>' +
         (navigator.share ? '<button type="button" data-native="' + id + '">Compartir</button>' : '') +
         '</div>' +
@@ -276,5 +291,5 @@ async function loadPeople(){people=(await api('users')).users;$('#people').inner
 $('#importConsumption').onclick=async()=>{let file=$('#consumptionImportFile').files[0],msg=$('#importConsumptionMsg');if(!file){msg.textContent='Selecciona un archivo JSON.';return}let btn=$('#importConsumption');btn.disabled=true;msg.textContent='Validando e importando…';try{let data=JSON.parse(await file.text()),r=await api('consumption-import','POST',data);msg.textContent='Importados: '+r.inserted+'. Fechas existentes omitidas: '+r.skipped+'.';$('#consumptionImportFile').value='';loadDashboard();loadConsumption()}catch(e){msg.textContent=e.message}finally{btn.disabled=false}};$('#exportExcel').onclick=async()=>{let key=$('#exportKey').value,month=$('#month').value,msg=$('#exportMessage');msg.textContent='Preparando Excel…';try{let r=await fetch('/api/export',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({month,key})});if(!r.ok){let j=await r.json();throw Error(j.error||'No se pudo exportar')}let blob=await r.blob(),a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download='Control-PTARI-'+month+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);$('#exportKey').value='';msg.textContent='Excel descargado.'}catch(e){msg.textContent=e.message}};$('#saveExportKey').onclick=async()=>{let msg=$('#keyMessage');try{await api('export-key','POST',{current:$('#oldExportKey').value,next:$('#newExportKey').value});$('#oldExportKey').value='';$('#newExportKey').value='';msg.textContent='Clave actualizada.'}catch(e){msg.textContent=e.message}};
 $('#clear').onclick=()=>{$('#pdni').value='';$('#pdni').readOnly=false;$('#pname').value='';$('#prole').value='operator';$('#pfile').value=''};$('#saveperson').onclick=async()=>{try{let dni=$('#pdni').value.trim();await api('users','POST',{dni,name:$('#pname').value.trim(),role:$('#prole').value});let file=$('#pfile').files[0];if(file){let fd=new FormData();fd.append('file',file);await api('signature?dni='+dni,'POST',fd)}$('#clear').click();loadPeople()}catch(e){alert(e.message)}};$('#csv').onclick=()=>{if(activeTab==='equipment'){let r=[['N°','Código P&ID','Equipo/componente','Fecha','Hora','Parámetro','Valor','Observaciones']];if(equipmentRecord)E.forEach((e,i)=>e[2].forEach(f=>r.push([i+1,e[0],e[1],day,equipmentRecord.time,f[1],equipmentRecord.vals?.[e[0]]?.[f[0]]??'',equipmentRecord.vals?.[e[0]]?.observation??''])));downloadCsv(r,'Equipos-PTARI-'+day+'.csv');return}if(activeTab==='secondary'){let r=[['N°','Código P&ID','Punto de toma de muestra','Referencia','Fecha de muestra','Hora de muestra','Temperatura (°C)','pH manual']];secondarySamples.forEach(x=>r.push([x.ordinal,'TK-005','Sedimentador secundario','P6',x.day,x.time,x.temperature,x.ph_manual]));downloadCsv(r,'Sedimentador-secundario-'+day+'.csv');return}let r=[['Fecha','Muestra','Hora','Código','Punto','Ref.',...F.map(f=>f[1]+' '+f[2]),'DNI','Firmante']];samples.forEach(s=>P.forEach(p=>r.push([day,s.ordinal,s.time,...p,...F.map(f=>f[0]==='caudal'||f[0]==='volumen'?(s.vals?._sample?.[f[0]]??s.vals?.[P[0][0]]?.[f[0]]??''):block(p[0],f[0])?'':s.vals?.[p[0]]?.[f[0]]??''),s.dni,s.signer])));downloadCsv(r,'Parametros-diarios-PTARI-'+day+'.csv')};
 function downloadCsv(r,name){let csv='﻿'+r.map(x=>x.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(';')).join('\r\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=name;a.click();URL.revokeObjectURL(a.href)}
-day=today();$('#day').value=day;api('status').then(s=>{if(!s.ready){$('#auth').classList.add('hidden');$('#setup').classList.remove('hidden')}else if(s.user){user=s.user;open()}}).catch(e=>alert(e.message));
+day=today();$('#day').value=day;api('logout','POST').catch(()=>{}).then(()=>api('status')).then(s=>{if(!s.ready){$('#auth').classList.add('hidden');$('#setup').classList.remove('hidden')}}).catch(e=>alert(e.message));
 </script></body></html>
