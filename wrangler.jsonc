@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "control-diario-ptari",
+  "main": "./worker.js",
+  "compatibility_date": "2026-11-30",
+  "assets": {
+    "directory": "./public"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ptari-control",
+      "database_id": "cdd87d8d-3f1a-4d8b-8bc8-3e1e9bd22067"
+    }
+  ]
+}
